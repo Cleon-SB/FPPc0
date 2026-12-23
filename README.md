@@ -4,17 +4,17 @@ This repository accompanies the manuscript *A renorming of c₀ with the fixed p
 The audit used the source snapshot labelled `arXiv-2`. That label identifies
 the input files and does not specify an arXiv version number.
 
-For each real $\eta>0$, the formalization constructs a norm $n$ on real
-$c_0$ with
+For each real $\eta>0$, the formalization constructs a norm $N$ on real
+$c_0$ satisfying
 
 $$
-\lVert x\rVert_\infty \le n(x) \le (1+\eta)\lVert x\rVert_\infty.
+\lVert x\rVert_\infty \le N(x) \le (1+\eta)\lVert x\rVert_\infty.
 $$
 
 Every nonexpansive self-map of every nonempty, bounded, closed, convex
-subset of $(c_0,n)$ has a fixed point. The construction also gives a norm
-$N$ on real $\ell_\infty$ with normal structure, and $n$ is its restriction
-to $c_0$. Normal structure here includes nonclosed bounded convex sets of
+subset of $(c_0,N)$ has a fixed point. The same formula defines a norm
+$N$ on real $\ell_\infty$ with normal structure.
+Normal structure here includes nonclosed bounded convex sets of
 positive diameter. No fixed point property for all of $\ell_\infty$ is asserted.
 
 ## Citation
