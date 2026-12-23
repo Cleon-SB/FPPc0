@@ -8,7 +8,7 @@ For each real $\eta>0$, the formalization constructs a norm $n$ on real
 $c_0$ with
 
 $$
-\|x\|_\infty \le n(x) \le (1+\eta)\|x\|_\infty.
+\lVert x\rVert_\infty \le n(x) \le (1+\eta)\lVert x\rVert_\infty.
 $$
 
 Every nonexpansive self-map of every nonempty, bounded, closed, convex
