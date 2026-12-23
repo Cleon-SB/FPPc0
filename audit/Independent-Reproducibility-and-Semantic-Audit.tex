@@ -1,0 +1,1613 @@
+% Standalone report. Keep the UTF-8 program blocks after the document.
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amssymb,booktabs,tabularx}
+\usepackage[letterpaper,margin=1.05in,includeheadfoot]{geometry}
+\usepackage{microtype}
+\pagestyle{plain}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.13}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\sha}[1]{{\footnotesize\ttfamily #1}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\sn}[1]{\lVert #1\rVert_\infty}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\Fix}{\operatorname{Fix}}
+\newcommand{\ax}{\operatorname{Ax}}
+\newcommand{\project}{\texttt{FPPc0}}
+\newcommand{\allowed}{\{\texttt{propext},\,\texttt{Classical.choice},\,\texttt{Quot.sound}\}}
+\title[Independent reproducibility and semantic audit]{Independent Reproducibility and Semantic Audit of the Lean Formalization of ``A Renorming of $c_0$ with the Fixed Point Property''}
+\date{}
+
+\begin{document}
+\begin{abstract}
+A second Windows computer rebuilt all 39 Lean modules of a fixed
+point formalization from a source archive. All 43 original files
+retained their SHA-256 digests. The nine dependency checkouts matched
+the locked revisions. Among 522 project constants, including 383
+classified as theorems, none was an axiom or had a reported transitive
+dependency outside propositional extensionality, classical choice and
+quotient soundness. External Lean proofs recovered the fixed point
+assertion with the new metric explicit and jointly established normal
+structure on real $\ell_\infty$ and $c_0$ for the same norm and its
+restriction. These results support the correspondence of Theorem~1.1
+and Proposition~3.1 with the manuscript for the formal choice of test
+enumerations. The full fixed point dichotomy and several further
+consequences remain outside the two certified statements.
+\end{abstract}
+\maketitle
+
+\section{Introduction and objectives}
+
+This report concerns the experiment performed on 23 December 2026.
+The question was whether a researcher starting with the original
+sources could recover the announced mathematical statements on a
+second computer. The term \emph{independent} refers to the machine,
+the local build of the project and the critical comparison with the
+manuscript. The experiment deliberately retained the specified Lean
+toolchain and library revisions.
+
+Three tests addressed different ways in which a claim of
+reproducibility could fail. First, a successful build of a root
+module could leave unrelated source files unchecked. Each source was
+therefore paired with a newly produced compiled module. Second, a
+selected list of axiom queries could omit declarations. The audit
+enumerated the environment by module of origin. Third, a well-typed
+formal statement could encode a weaker assertion. The semantic audit
+tested the spaces, order of quantifiers, choice of norm, admissible
+domains, return from an extension, and strict radius bound.
+
+Stages 1 and 2 identified the inputs and prepared the environment.
+Stages 3 and 4 resolved the dependencies and rebuilt the project.
+Stages 5 and 6 examined the logical dependencies and semantic content.
+The original-machine comparison was reported by the project owner.
+All measurements below pertain to the second computer. No
+cross-machine comparison of compiled bytes is claimed.
+
+\section{Identification of the original sources}
+
+The two primary inputs are \texttt{FPPc0-arXiv-2.zip} (77,230 bytes)
+and the 73,519-byte manuscript
+\begin{center}
+\footnotesize\texttt{a-renorming-of-c0-with-the-fixed-point-property-arXiv-2.tex}.
+\end{center}
+The archive found in synchronized storage was copied to a local
+directory outside that storage. Its digest matched the value confirmed
+at the origin. Both located copies of the manuscript matched the
+expected digest before the semantic comparison. The audit covered
+the entire 1,258-line source, including the scope statement and the
+concluding remarks. Line references count blank lines.
+
+\begin{table}[htbp]
+\caption{Input fingerprints. Each string is a full SHA-256 digest.}
+\label{tab:hash}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Object & SHA-256 \\
+\midrule
+Project ZIP & \sha{C44ADB48D98F987EBD1C95C79A2510DB122FDB7EA763031286892C17D981DE57}\\
+Manuscript & \sha{6357066573E3DD6CF7F30C4588A20218DDA07815DD9ABB9A189152FF73FAD184}\\
+\texttt{lean-toolchain} & \sha{DD887F346B2068798CEC33DC94CD7C82C7C461A4E01F57DCC353F35F8A565C24}\\
+\texttt{lakefile.toml} & \sha{D8C08BAAF8B8D5D508B00F03F74ADB8E4B028E41EDD679F088FCDE24A3F449CC}\\
+\texttt{lake-manifest.json} & \sha{A8FC29BAB2A16AF6199D0FB3AF4AE7F181DF47E0FB534623650CB0736B4A70D6}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The archive contained 39 files with extension \texttt{.lean}, the
+three configuration files in Table~\ref{tab:hash}, and
+\texttt{README.md}. The uncompressed files totaled 196,453 bytes.
+Neither the archive nor its initial extraction contained a
+\texttt{.lake} directory or any \texttt{.olean} file. The configuration
+was at the extraction root. The directory \texttt{FPPc0/} inside it
+held the subordinate modules.
+
+Each file was hashed as a byte stream, using the corresponding
+decompressed ZIP entry as the reference. The comparisons covered
+extraction, tool installation, dependency acquisition, the project
+build and the two audits. All 43 final hashes agreed with the archive.
+A hash match identifies the bytes relative to the reference supplied.
+It does not establish authorship or priority.
+
+\section{Independent computational environment}
+
+The initial survey found about 392.14\,GiB free on a 474.53\,GiB
+volume. A bundled Git executable was available in the working
+environment. The survey found no separate Git installation, Elan,
+Lean, Lake, VS Code or Lean editor extension in the accessible
+locations searched. Some protected directories could not be
+inspected. No editor installation was needed.
+
+Git for Windows was installed from its official release after
+checking the installer digest and digital signature. The official
+\texttt{elan-init.ps1} installer was invoked with automatic
+confirmation and \texttt{-DefaultToolchain none}. Elan then installed
+the toolchain named in the project. The Windows machine and user
+search paths selected the installed tools.
+
+\begin{table}[htbp]
+\caption{Recorded environment and version checks from the project root.}
+\label{tab:env}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+Component & Recorded value & Command or source\\
+\midrule
+Git for Windows & \texttt{2.56.1.windows.2} & \texttt{git --version}\\
+Elan & \texttt{4.5.0} (\texttt{36ddaff58}) & \texttt{elan --version}\\
+Lean & \texttt{4.37.0-rc2}, Release & \texttt{lean --version}\\
+Lean target & \id{x86_64-w64-windows-gnu} & \texttt{lean --version}\\
+Lake & \texttt{5.0.0-src+97c12b4} & \texttt{lake --version}\\
+PowerShell & \texttt{7.7.0} & Stage 4 initial record\\
+Mathlib & \texttt{v4.37.0-rc2} & Lake manifest and Git\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The active compiler reported commit
+\texttt{97c12b4b3a30da846df0acb6ea9bedffa21428ea}.
+The single entry returned by \texttt{elan toolchain list} was
+\texttt{leanprover/lean4:v4.37.0-rc2}. The command
+\texttt{elan which lean} resolved to this distribution. Elan initially
+timed out while reading the compiler version after installation.
+Direct Lean and Lake queries succeeded, including the recorded checks
+immediately before the build. The experiment did not measure processor
+or memory performance under controlled conditions.
+
+\section{Dependency verification}
+
+The root command \texttt{lake exe cache get} fetched the dependencies
+and obtained the official Mathlib cache from
+\texttt{https://cache.mathlib.org/mathlib4-master}.
+The tool reported 9,165 requested, downloaded and decompressed files
+on its first run. The subsequent message that 9,165 files were
+already decompressed referred to the same files. Building the cache
+utility and loading the configuration were permitted. At this point
+the project's own \texttt{.lake/build} directory was still absent.
+The two \texttt{lakefile.olean} files and their two trace files under
+\texttt{.lake/config} were configuration artifacts.
+
+\begin{table}[htbp]
+\caption{Actual Git revisions. Each \texttt{git rev-parse HEAD} returned
+zero and matched all 40 characters of the corresponding manifest
+\texttt{rev}.}
+\label{tab:git}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Package & Observed commit\\
+\midrule
+\texttt{mathlib} & \texttt{0c200c9b54fe785fbaeea52be8f47c60245788bc}\\
+\texttt{plausible} & \texttt{10a034bc597af9a00d9a375e525ec4a2cc927a07}\\
+\texttt{LeanSearchClient} & \texttt{ea7f49dfb79d83c4be55752d361cac9a90586fb4}\\
+\texttt{importGraph} & \texttt{8ed31b1765ebc5b43f2076e6c166c578db04cc12}\\
+\texttt{proofwidgets} & \texttt{5ba14dbfd751c6cabd0e00ec7e483dbb058a4d1a}\\
+\texttt{aesop} & \texttt{b6c08e4ab3d2e53692e6ff1d59c05756b30633a7}\\
+\texttt{Qq} & \texttt{7a1919c71246628c549c802b971212a21af77eb3}\\
+\texttt{batteries} & \texttt{e8e5cbcdeaa844fd93d3b5cab6b64b05f16d633b}\\
+\texttt{Cli} & \texttt{ede83ee5d3be8ccd213d851768a67f53536c52b1}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison used the resolved commit, separately from the requested
+tag in the direct Mathlib requirement. No \texttt{lake update} was run.
+An isolated PowerShell import
+\begin{verbatim}
+'import Mathlib' | lake env lean --stdin
+\end{verbatim}
+returned zero with both output streams empty. Table~\ref{tab:cache}
+distinguishes progress messages from command failures.
+
+\begin{table}[htbp]
+\caption{Stage 3. Times are elapsed seconds and stream sizes are bytes.}
+\label{tab:cache}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Operation & Seconds & Exit & stdout & stderr\\
+\midrule
+\texttt{lake exe cache get} & 220.064 & 0 & 265 & 20,783\\
+Mathlib import via standard input & 37.345 & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Stage 3 took 284.228 seconds including checks. After the import the
+project occupied 7,566,332,265 logical bytes, of which 7,566,135,812
+were under \texttt{.lake}. The external cache held another 479,801,396
+bytes. Free space on the volume fell from 414,163,050,496 to
+403,273,936,896 bytes. This volume-wide change of about 10.14\,GiB
+also reflects allocation and concurrent system activity. The cache
+log included build progress and the name \texttt{Cache.Warning}.
+PowerShell separately reported the redundant CSV option
+\texttt{-NoTypeInformation}. The exported inventory was read back
+and contained all 43 entries.
+
+
+\section{Complete recompilation of the Lean project}
+
+Immediately before compilation the 43 files matched the ZIP and a
+search found no previous project build products. The five commands
+in Table~\ref{tab:build} ran sequentially from the project root.
+Each process completed before the next started. The run used a
+single initially clean project tree, allowing later commands to
+reuse modules just built on the second machine.
+
+\begin{table}[htbp]
+\caption{Stage 4 in execution order. Both streams were retained
+separately. All five exit codes were zero.}
+\label{tab:build}
+\centering\footnotesize
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Command & Seconds & stdout (B) & Warnings\\
+\midrule
+\texttt{lake build FPPc0.Audit} & 101.667 & 25,431 & 24\\
+\texttt{lake env lean FPPc0/Audit.lean} & 9.410 & 14,149 & 0\\
+\texttt{lake build FPPc0.SequentialNormalStructure} & 14.571 & 5,820 & 18\\
+\texttt{lake env lean FPPc0/SequentialNormalStructure.lean} & 10.544 & 1,579 & 0\\
+\texttt{lake build +FPPc0} & 3.779 & 105 & 0\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The interval from 15:08:24.249 to 15:10:44.236, local time
+(UTC$-03{:}00$), was 139.987 seconds. All five standard error
+streams were empty. The build commands emitted 42 warning occurrences
+on standard output, with repetitions. Of these, 34 named
+\texttt{Definitions.lean} and six named \texttt{ClosedLimits.lean}.
+They concerned importing Mathlib in a file without the new
+\texttt{module} header. The other two flagged spacing at
+\texttt{SequentialNormalStructure.lean} 266:29 and 267:37.
+The sources were left unchanged.
+
+The first four commands cover the mathematical targets. The final
+command explicitly built \texttt{FPPc0.Basic} and \project.
+The latter imports only the former, so the root alone would be a poor
+test of coverage. For each original relative path ending in
+\texttt{.lean}, replacing the suffix by \texttt{.olean} and prefixing
+\texttt{.lake/build/lib/lean/} gave a nonempty file with a modification
+time at or after the start of this run. The 39 files totaled
+11,003,056 bytes. Their individual digests provided a local baseline
+for the later audits. Lake's job counts include work on dependencies
+and do not measure the number of project modules.
+
+\section{Logical and axiomatic audit}
+
+\subsection*{From explicit queries to the whole environment}
+The two direct Lean invocations returned 164 and nine responses to
+\texttt{\#print axioms}. Let $P$ denote \texttt{propext},
+$C$ denote \texttt{Classical.choice}, and $Q$ denote
+\texttt{Quot.sound}. Of the 173 responses, 171 reported all three,
+\id{FPPc0.cutLength_pos} reported $P$ alone and
+\id{FPPc0.unique_exception} reported $P,Q$.
+
+A lexical scan covered 4,356 lines in 39 source files. It distinguished
+line comments, nested block comments, documentation, strings, identifiers
+and executable text. There were 174 explicit \texttt{theorem} commands,
+no \texttt{lemma} commands, 65 definitions, seven abbreviations and
+six structures. This gives 252 named top-level commands. The 45 named
+structure fields are counted separately. Their projections contributed
+40 theorem entries and five definition entries. An anonymous
+\texttt{example} in \texttt{Audit.lean} was checked without assigning
+it another explicit theorem name.
+
+The word \texttt{admit} in \texttt{SecondComparison.lean} line 16
+and \texttt{axiom} in \texttt{Audit.lean} line 15 were English
+documentation. The plural in the 173 queries introduces no axioms.
+The scan identified no executable use of \texttt{sorry},
+\texttt{sorryAx}, \texttt{admit}, \texttt{axiom}, \texttt{unsafe},
+\id{native_decide}, \id{implemented_by}, \texttt{extern} or
+\texttt{opaque}. A local heartbeat setting changes the elaboration
+budget. The \texttt{omit} command controls section parameters.
+The scan was tailored to the syntax found here and was cross-checked
+against the environment.
+
+One explicit theorem was missing from the original queries:
+\id{FPPc0.normal_structure_of_bound}, at line 263 of
+\texttt{SequentialNormalStructure.lean}. A direct additional query
+reported $P,C,Q$. Its result agreed with the automated audit, as did
+all 173 earlier responses.
+
+\subsection*{Selection by module of origin}
+The external file \texttt{Auditoria.lean} imports \texttt{Lean},
+\project, \texttt{FPPc0.Audit} and
+\texttt{FPPc0.SequentialNormalStructure}. It selects module names
+equal to \project{} or descending from that namespace. For each
+constant in the environment it uses \texttt{getModuleIdxFor?} to
+identify the originating module. It compares the selected pairs of
+module and constant names against \texttt{ModuleData.constNames}.
+Both inventories contained the same 522 pairs from the 39-module
+inventory. Three modules contributed no constants of their own:
+\project, \texttt{FPPc0.Audit} and \texttt{FPPc0.MathImports}.
+A prefix test on declaration names alone would have missed
+\texttt{hello} and nine private declarations.
+
+For each selected name $d$ the program calls
+\texttt{Lean.collectAxioms}, records the returned transitive set
+$\ax(d)$, and computes its difference from $\mathcal A=\allowed$.
+It checks separately whether the declaration itself is an axiom or
+is marked unsafe. The 48 additional code-generator name records were
+reconciled separately. Three overlapped constants already examined.
+The other 45 had no available \texttt{ConstantInfo}. No empty axiom
+set was imputed to those 45 names.
+
+\begin{table}[htbp]
+\caption{Stage 5 environment census. The right panel counts transitive
+sets for all constants and for the theorem subset.}
+\label{tab:census}
+\centering\small
+\begin{tabular}{@{}lr@{\qquad\qquad}lrr@{}}
+\toprule
+Category & Count & Axiom set & All & Theorems\\
+\midrule
+Theorem & 383 & $\varnothing$ & 32 & 15\\
+Definition & 121 & $\{P\}$ & 18 & 17\\
+Inductive type & 6 & $\{P,Q\}$ & 1 & 1\\
+Constructor & 6 & $\{P,C,Q\}$ & 471 & 350\\
+Recursor & 6 & Other & 0 & 0\\
+\midrule
+Total & 522 & Total & 522 & 383\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+There were zero project axiom declarations, zero unsafe flags, and
+zero reported dependencies on \texttt{sorryAx} or any principle
+outside $\mathcal A$. The 383 theorem entries include 209 beyond
+the 174 explicit theorems. Generated proofs and projections account
+for the difference in counting conventions.
+
+All six individually requested declarations in the \project{}
+namespace had precisely $\mathcal A$ as their reported set:
+\id{main_theorem}, \id{renorm_fpp}, \id{normal_structure_of_bound},
+\id{normal_structure_linf}, \id{normal_structure_c0} and
+\id{proposition_3_1}. The census concerns the original project.
+External audit theorems are excluded from Table~\ref{tab:census}.
+
+\section{Semantic correspondence with the manuscript}
+
+\subsection*{Theorem 1.1 and its quantifiers}
+Write $X=c_0(\R)$ for real sequences tending to zero and
+$Y=\ell_\infty(\R)$ for bounded real sequences. Let
+$\iota:X\hookrightarrow Y$ be the coordinate inclusion. The manuscript
+defines the fixed point property at line 55 and states Theorem~1.1
+at lines 80--86. For every real $\eta>0$ there must exist a norm $n$
+on $X$ such that
+\[
+  \forall x\in X,\qquad \sn{x}\le n(x)\le (1+\eta)\sn{x}.
+\]
+For this same $n$, take any $D\subseteq X$ with the following
+properties:
+\begin{align*}
+ &\exists x\in D,\qquad \exists B\in\R\ \forall x\in D,\quad n(x)\le B,\\
+ &\forall z\in X,\quad
+   \bigl[\forall\varepsilon>0\ \exists y\in D,\ n(z-y)<\varepsilon\bigr]
+    \ \Longrightarrow\ z\in D,\\
+ &\forall x,y\in D\ \forall a,b\ge0,\quad
+     a+b=1\ \Longrightarrow\ ax+by\in D .
+\end{align*}
+The required assertion is
+\[
+ \forall T:D\to D,\quad
+ \bigl[\forall x,y\in D,\ n(Tx-Ty)\le n(x-y)\bigr]
+     \Longrightarrow \exists x\in D,\ T(x)=x .
+\]
+In particular, the norm is chosen before both $D$ and $T$.
+This order requires a common witness for all domains and maps,
+without asserting uniqueness of the norm.
+
+In \texttt{Definitions.lean} 17--63, \texttt{CZero} is the space of
+continuous real functions vanishing at infinity on the discrete
+naturals. Every real sequence is continuous there. The cocompact
+filter is the cofinite filter, equal here to the filter at infinity.
+The lemma \id{mem_cZero_iff} verifies both directions. The types
+\texttt{Linfty} and \texttt{SeqB} both denote bounded continuous
+functions on the same discrete domain. Reindexing by $i\mapsto i+1$
+preserves the coordinate operations and the supremum norm.
+The external checks verified representability in both spaces and
+the equality $\|x\|=\sup_i|x_i|$.
+
+A real seminorm already supplies nonnegativity, subadditivity and
+absolute homogeneity. For either constructed seminorm $p$ the lower
+bound $\sn{x}\le p(x)$ forces $p(x)=0$ only at zero. With $K=1+\eta$,
+\[
+ B_\infty(z,\varepsilon/K)\subseteq B_p(z,\varepsilon)
+      \subseteq B_\infty(z,\varepsilon).
+\]
+The two directions for closedness and boundedness were proved in
+\id{Revisao.closed_iff} and \id{Revisao.bounded_iff}. A $p$-Cauchy
+sequence is Cauchy in the original norm, and the upper bound transfers
+its limit back to $p$. The external completeness checks applied this
+argument to both spaces.
+
+In \texttt{MainTheorem.lean} 15--66, \texttt{renorm} is the
+composition of the outer norm with $\iota$. The subtype of $D$
+requires actual membership. Its self-map has no affinity or weak
+continuity condition. The isometric image of $D$ is closed in the
+original norm on $Y$, since $X$ is complete and the inclusion is a
+closed embedding. The proof transports the map to this image and
+retrieves the equality in $D$ by injectivity.
+
+The intermediate coordinatewise closure need not lie in $X$.
+In \texttt{ReturnToDomain.lean} 39--80, an extension fixed point
+in the null subspace belongs to the original image by the intersection
+lemma. In the exterior case the descent argument fixes the whole
+original image, from which nonemptiness supplies a point. Thus the
+final witness belongs to $D$. This is a classical existence proof.
+
+\subsection*{Does the construction belong to the stated family?}
+For a finite list $(i_s,r_s)$ with rational entries, put
+$H=\max(1,\sum_s|r_s|)$. Grouping repeated indices gives
+\[
+ q_i=H^{-1}\sum_{s:i_s=i}r_s,\qquad
+ \sum_i|q_i|\le H^{-1}\sum_s|r_s|\le1.
+\]
+The coefficients remain rational with finite support. Conversely,
+any finite rational combination of mass at most one can be encoded
+without repeated indices, giving $H=1$. The formal pairing of naturals
+repeats each list beyond any prescribed lower bound. The independent
+finite-sum checks included cancellations, the empty list and both
+directions of representation. Padding by zeros recovers the finite
+prefix convention of manuscript lines 125--137.
+
+In positive manuscript indices, $d_k=2^{-k^2}$ and
+$b_j=2^{-j}\min(1/50,\eta)$. Lean uses $k+1$ and $j+1$ in the
+exponents for zero-based indices. Both signs occur for each pair
+$(k,i)$ in the enumeration of
+$h_j=(1-d_k^2)e_i^*+\tau d_k g_k$, $\tau\in\{-1,1\}$.
+The identity $\max(|a+b|,|a-b|)=|a|+|b|$ explains why these forms
+are norming. The two formulas recovered from the code are
+\begin{align*}
+ L(x)&=\sup_{k\ge1}\bigl((1-d_k^2)\sn{x}+d_k|g_k(x)|\bigr),\\
+ N(x)&=\sup_{j\ge1}\bigl((1-b_j/2)\sn{x}+b_j|h_j(x)|\bigr).
+\end{align*}
+The common implementation takes an extra maximum with the base
+value $A$. For the two concrete families $a_i\to1$, so the bounded
+terms $a_iA+b_i|f_i(x)|$ dominate a sequence tending to $A$.
+Their supremum is at least $A$, even when no term attains it.
+This proves redundancy also for the limit profiles. The argument
+uses the specific coefficients and need not hold for arbitrary
+members of the general \texttt{Weights} structure. The chosen
+enumerations need not coincide with the illustrative order at
+line 131. The order can affect the norm. The implementation selects
+an admissible instance.
+
+\subsection*{Proposition 3.1 and a common witness}
+For $(E,p)=(Y,N)$ and $(X,n)$, every nonempty bounded convex
+$A\subseteq E$ with $\Delta=\sup_{x,y\in A}p(x-y)>0$ must satisfy
+\[
+              \exists v\in A,\qquad \sup_{y\in A}p(y-v)<\Delta .
+\]
+There is no closedness, compactness or separability hypothesis on
+$A$. If $p(x)\le B$ on $A$, both sets of distances contain zero
+and are bounded above by $2B$ for $v\in A$. The external lemma
+\id{Revisao.genuine_suprema} established both least-upper-bound
+properties in $\R$. Symmetry permits the reversed difference used
+in the project. No supremum needs to be attained.
+
+Lines 223--292 of \texttt{SequentialNormalStructure.lean} first
+produce one $r<D$ bounding \emph{all} distances from the chosen
+point for a positive distance bound $D$. Taking $D=\Delta$ gives
+$\sup_{y\in A}p(y-v)\le r<\Delta$. Pointwise strict inequalities
+alone would not suffice. In the sequential proof the coordinatewise
+limit can lie outside $A$. The separate compact-case proof used for
+the fixed point theorem would by itself cover fewer sets.
+
+The external declaration \id{Revisao.from_main} derives the expanded
+metric assertion directly from \id{FPPc0.main_theorem}. Its
+existential conclusion alone does not identify the witness with
+the one used for normal structure. The additional theorem
+\id{Revisao.simultaneous} explicitly chooses $N$ and $n$ for each
+$\eta$, proves $n(x)=N(\iota x)$ by definitional equality, and
+combines \id{renorm_fpp} and \id{proposition_3_1} at that same
+parameter. Its statement expands the quantifiers for both spaces,
+the norm bounds, definiteness, boundedness, convexity, metric
+closedness, distance inequalities, fixed point, radii and diameters.
+It avoids \texttt{MainStatement}, \texttt{NearSup}, \texttt{HasFPP}
+and \texttt{HasNormalStructure}.
+
+
+\section{Discrepancies and methodological observations}
+
+\subsection*{Comparison with the written argument}
+Table~\ref{tab:map} summarizes the comparison by manuscript section.
+The source files, theorem numbers and line references refer to the
+versions in Table~\ref{tab:hash}. A change in the proof of an
+intermediate result need not change the final statement.
+
+\begin{table}[htbp]
+\caption{Correspondence between the manuscript and the original project.}
+\label{tab:map}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.16\linewidth}Y@{}}
+\toprule
+Manuscript & Formal counterpart and assessment\\
+\midrule
+\S 2, Lemma 2.1 &
+\texttt{RationalTests}, \texttt{GapWeights}, \texttt{InnerNorm},
+\texttt{WeightedNorm} and \texttt{OuterNorm} supply the concrete
+formulas and limit profiles. The filter formulation is more general
+than sequential convergence. The intersection with the null subspace
+is proved via approximation and distance instead of duality.\\
+\S 3, 3.1--3.2 &
+The sequential argument combines finite constraints by successive
+midpoints and extracts further subsequences. The compact case uses
+\texttt{DiametralNet} and \texttt{NormalStructure}. The minimal
+invariant set argument appears in \texttt{MinimalDomain} and
+\texttt{CompactFixedPoint}.\\
+\S 4, 4.1--4.4 &
+\id{approximation_lemma}, \id{extension_on_coordHull},
+\id{composition_identity} and \id{uniform_estimate} implement the
+extension. The last estimate uses one bound for every point.
+Independence of approximants holds for a fixed ultrafilter.\\
+\S 5, 5.1--5.5 &
+\id{segment_descent} works for a relatively closed set satisfying
+the local rule. \texttt{MixedTail}, \texttt{DistanceToDomain},
+\texttt{ChangeTail} and \texttt{MovingCoordinate} supply the limits.
+The moving-coordinate tolerance differs as detailed below.\\
+\S 6, 6.1--6.3 &
+\id{flat_transfer} isolates the comparison for two families.
+\id{local_inner} and \id{recovered} give the needed inequalities.
+Subtracting the common base term yields the exported form of 6.3,
+with the same positive level for all relevant pairs.\\
+\S 7, 7.1--7.3 &
+\id{dominate_segment} and \id{scalar_multiple} give segment
+rigidity. \id{fix_towards} handles local fixation.
+\id{return_to_domain} exports existence, a weaker conclusion than
+the full dichotomy. \id{null_domain_fpp} and \id{renorm_fpp}
+complete Theorem~1.1.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In manuscript lines 928--933 the prescribed error for a moving
+coordinate is $1/i_\ell$, where $i_\ell$ is the last cut.
+In \texttt{MovingCoordinate.lean} 29--63 the proof uses the length
+parameter $\ell$ and tolerance $1/(\ell+1)$. The latter need not
+imply the former for widely separated cuts. Both tolerances vanish
+along the tuple ultrafilter. The comparison uses their limiting
+effect and requires one common coordinate for the two families.
+The formal proof supplies this common choice. Convergence at each
+fixed coordinate alone would have been insufficient.
+
+The statement of Corollary~7.3 includes $\Fix F=\Fix T$ for
+$T\ne I_D$ under the natural inclusion, and $F=I_K$ for $T=I_D$
+on the coordinatewise closure $K$. The exterior branch in
+\texttt{ReturnToDomain.lean} 59--78 proves the local inclusion
+needed to force all points of $D$ to be fixed. The exported conclusion
+selects a fixed point. The full pair of assertions about the specific
+extension remains a written argument.
+
+\subsection*{Failed auxiliary runs and the acceptance rule}
+Every failed attempt was retained. Only an error-free completed run
+with exit code zero and the expected axiom responses supplied
+positive evidence. The following distinctions are material.
+
+\begin{enumerate}
+\item The first Stage 5 run of \texttt{Auditoria.lean}, archived as
+\texttt{Auditoria-v1.lean}, returned 1. Lean parsed
+\texttt{![...]} as vector notation and could not find the requested
+\texttt{contains} field. Parenthesizing the membership test before
+Boolean negation corrected the filter. A direct axiom query had
+already printed, but the census was incomplete. This failure reported
+no \texttt{sorryAx}.
+\item The first shell invocation for \texttt{Formulas.lean} could
+not locate Lake. Lean never started. The next shell used the already
+registered machine and user paths, with the same source.
+\item \texttt{Semantica-v1.lean} returned 1 because the application
+of \id{isLUB_csSup} failed to elaborate the nonemptiness and
+upper-bound obligations. The corrected proof supplied both goals
+explicitly. It also replaced a deprecated set-membership lemma.
+The failed query for \id{Revisao.genuine_suprema} contained
+\texttt{sorryAx}.
+\item \texttt{Racionais-v1.lean} returned 1 with an unsolved goal
+involving a conditional expression cast from $\mathbb Q$ to $\R$.
+It also produced two unused simplification-argument warnings.
+\id{BallAudit.group} and, transitively, \id{BallAudit.inside}
+reported \texttt{sorryAx}. The revision proved the cast identity by
+cases on the equality of the indices before simplifying the sum.
+\end{enumerate}
+
+In the last two cases Lean's recovery from elaboration errors supplied
+a \emph{synthetic} placeholder so later commands could still be
+processed. The printed dependencies of an incomplete declaration can
+therefore include \texttt{sorryAx} even without a written admission.
+An axiom query printed after an error cannot certify a failed file.
+These occurrences were confined to the rejected auxiliary runs.
+The original proofs were never edited. The accepted files were
+processed afresh, with no \texttt{sorryAx} in the responses.
+
+\begin{table}[htbp]
+\caption{Accepted external Lean runs. Each used \texttt{lake env lean}
+followed by the external file path. All exited with zero and empty
+standard error. Durations are wall-clock seconds from the run records.}
+\label{tab:aux}
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lYr@{}}
+\toprule
+File & Evidence & Seconds\\
+\midrule
+\texttt{Auditoria.lean} & 522 constants and the missing query & 46.021\\
+\texttt{Semantica-v2.lean} & 14 queries, including the joint statement & 9.927\\
+\texttt{Formulas.lean} & 8 queries on the two suprema and indexing & 9.683\\
+\texttt{Racionais-v2.lean} & 5 queries on rational representation & 13.599\\
+\texttt{Completude-v1.lean} & 3 queries on completeness & 10.478\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All 30 Stage 6 queries in the four accepted files reported precisely
+$\mathcal A$. They count declarations, some with overlapping content.
+The number 30 does not count independent proofs of the main theorem.
+The auxiliary times in Table~\ref{tab:aux} should not be summed as
+a total elapsed time for the audit.
+
+\section{Scope and limitations of the verification}
+
+\begin{description}
+\item[Independent source reproduction.] The second machine ran the
+original Lean sources with a fresh local project build. Official
+toolchain binaries and the Mathlib cache were reused by design.
+The experiment neither rebuilt Mathlib from scratch nor demonstrated
+bit-for-bit determinism across machines.
+\item[Axiom dependency audit.] The entire available project
+constant inventory was queried. In this Lean release,
+\texttt{Lean.collectAxioms} can consult dependency information
+computed at module export. The result concerns reported global
+axioms. Parameters and hypotheses inside theorem types require
+separate mathematical inspection.
+\item[Semantic correspondence.] The audit compared the definitions
+and arguments with the specified manuscript and proved expanded
+statements using the imported development. The passage from written
+mathematics to a chosen interpretation still requires judgment.
+\item[Independent mathematical formalization.] An independently
+designed formal proof of the full result was outside this experiment.
+The auxiliary proofs depend on the original declarations.
+\item[Verification by another kernel.] All Lean work used the same
+specified implementation. No second kernel, independently implemented
+proof checker or binary audit was used.
+\end{description}
+
+The abstract and manuscript Section~8, lines 1164--1192, correctly
+identify the two principal formal results. The phrase
+\emph{complete formalization} in the abstract could suggest coverage
+of the entire paper. An explicit reference to the formalization of
+Theorem~1.1 and Proposition~3.1 would remove that ambiguity. The
+statement about future public availability was not tested.
+
+In manuscript Section~9 the claims left to the written arguments
+include relative weak compactness of convex subsets of $\Fix T$ for
+a nonidentity map, weak compactness for the norm-closed convex case,
+a common affine multiplier on a convex set containing three
+noncollinear points, the proposed variations of the two sequences of
+weights, and the example of the original shift. The three-coordinate
+illustration at lines 275--286 and the general density argument in
+the $\ell_1$ unit ball likewise have no corresponding complete
+certification in the reported project. The tests of finite rational
+representations do not establish that density theorem.
+No assessment of bibliographic priority is implied.
+
+
+\section{Reproducibility instructions}
+
+\subsection*{Inputs and layout}
+Use a new local directory on Windows with PowerShell 7, Git for
+Windows and Elan. The reference installation used the official
+Git installer and the installer from
+\texttt{https://elan.lean-lang.org/elan-init.ps1}.
+The version checks are given in Table~\ref{tab:env}. Access to the
+toolchain, package repositories and official cache is needed on a
+fresh machine. Use the two original inputs in Table~\ref{tab:hash}
+and this complete UTF-8 \texttt{.tex} file. The inputs themselves
+are external. No personal path, original build product or previous
+audit directory is needed.
+
+The following PowerShell blocks form a replication recipe. They
+consolidate the operations into a portable layout. They are not a
+transcript of a second execution of the entire experiment. The
+commands and observations in Sections 3--8 describe the recorded run.
+Start in a directory containing the three files. Use a fresh working
+directory for each attempt, and retain partial logs on any failure.
+
+\begingroup\footnotesize
+\begin{verbatim}
+$ErrorActionPreference = 'Stop'
+$base = (Get-Location).Path
+$report = Join-Path $base 'Independent-Reproducibility-and-Semantic-Audit.tex'
+$zip = Join-Path $base 'FPPc0-arXiv-2.zip'
+$paper = Join-Path $base 'a-renorming-of-c0-with-the-fixed-point-property-arXiv-2.tex'
+$zipHash = 'C44ADB48D98F987EBD1C95C79A2510DB122FDB7EA763031286892C17D981DE57'
+$texHash = '6357066573E3DD6CF7F30C4588A20218DDA07815DD9ABB9A189152FF73FAD184'
+if ((Get-FileHash $zip).Hash -ne $zipHash) { throw 'ZIP mismatch' }
+if ((Get-FileHash $paper).Hash -ne $texHash) { throw 'TeX mismatch' }
+$w = Join-Path $base 'NewRun'
+if (Test-Path $w) { throw 'Choose a new directory' }
+$p = "$w\FPPc0"
+$four = "$w\Etapa4"
+$five = "$w\Etapa5"
+$six = "$w\Etapa6"
+New-Item -ItemType Directory -Path $p,$four,$five,$six | Out-Null
+[IO.Compression.ZipFile]::ExtractToDirectory($zip,$p)
+Set-Location $p
+\end{verbatim}
+\endgroup
+
+\subsection*{Recover the exact audit helpers}
+The source of this report carries eight readable comment blocks
+after the document terminator. Five contain the accepted Lean
+programs and three contain the original PowerShell inventory scripts.
+The blocks preserve the recorded UTF-8 bytes by restoring LF within
+each body and CRLF at the end. The following extraction only writes
+files. Read the programs before running them.
+
+\begingroup\footnotesize
+\begin{verbatim}
+$count = 0
+foreach ($line in [IO.File]::ReadAllLines($report)) {
+  if ($line -cmatch '^%!file (Etapa[56]) ([A-Za-z0-9.-]+) ([A-F0-9]{64})$') {
+    $dest = Join-Path (Join-Path $w $Matches[1]) $Matches[2]
+    $expected = $Matches[3]
+    $body = @()
+  } elseif ($line.StartsWith('%|')) {
+    $body += $line.Substring(2)
+  } elseif ($line -ceq '%!end') {
+    $text = ($body -join [char]10) + [char]13 + [char]10
+    [IO.File]::WriteAllText($dest,$text,[Text.UTF8Encoding]::new($false))
+    if ((Get-FileHash $dest).Hash -ne $expected) { throw $dest }
+    $count++
+  }
+}
+if ($count -ne 8) { throw 'Incomplete supplement' }
+\end{verbatim}
+\endgroup
+
+\subsection*{Compare the sources and prepare the dependencies}
+Run the following function before any project build and again at
+each checkpoint. The uncompressed reference comes from the original
+archive. A new comparison never replaces the reference.
+
+\begingroup\footnotesize
+\begin{verbatim}
+function Compare-ProjectSources {
+  $a = [IO.Compression.ZipFile]::OpenRead($zip)
+  try {
+    if ($a.Entries.Count -ne 43) { throw 'Unexpected entry count' }
+    foreach ($e in $a.Entries) {
+      $s = $e.Open()
+      try { $h = (Get-FileHash -InputStream $s).Hash }
+      finally { $s.Dispose() }
+      $v = (Get-FileHash -LiteralPath (Join-Path $p $e.FullName)).Hash
+      if ($v -ne $h) { throw $e.FullName }
+      [pscustomobject]@{Path=$e.FullName; ZIP_SHA256=$h; Local_SHA256=$v}
+    }
+  } finally { $a.Dispose() }
+}
+$ref = @(Compare-ProjectSources)
+$ref | Export-Csv "$five\antes.csv"
+$src = @($ref | Where-Object Path -CLike '*.lean')
+if ($src.Count -ne 39 -or (Test-Path .lake)) { throw 'Initial tree' }
+if (Get-ChildItem -Force -Recurse -Filter *.olean) { throw 'Old build' }
+$tc = (Get-Content lean-toolchain -Raw).Trim()
+if ($tc -cne 'leanprover/lean4:v4.37.0-rc2') { throw 'Toolchain' }
+elan toolchain install $tc
+if ($LASTEXITCODE) { throw 'Installation failed' }
+git --version
+elan --version
+lean --version
+lake --version
+elan which lean
+elan toolchain list
+\end{verbatim}
+\endgroup
+
+Check the versions before proceeding. Use symbolically distinct
+log names for new attempts. The wrapper below retains the two native
+streams and exit code, stopping on failure. The import pipe is
+separate to make the standard input unambiguous.
+
+\begingroup\footnotesize
+\begin{verbatim}
+function Invoke-LoggedLake([string]$log,[string[]]$argv) {
+  $t = [datetimeoffset]::Now
+  lake @argv 1> "$log.out" 2> "$log.err"
+  $rc = $LASTEXITCODE
+  $u = [datetimeoffset]::Now
+  [pscustomobject]@{Command="lake $($argv -join ' ')"; Exit=$rc
+    Start=$t; End=$u; Seconds=($u-$t).TotalSeconds} |
+    ConvertTo-Json | Set-Content "$log.json"
+  if ($rc -ne 0) { throw "Inspect $log.out and $log.err" }
+}
+Invoke-LoggedLake "$w\cache" @('exe','cache','get')
+$deps = (Get-Content lake-manifest.json -Raw | ConvertFrom-Json).packages
+if ($deps.Count -ne 9) { throw 'Dependency count' }
+$revs = foreach ($d in $deps) {
+  $dir = Join-Path "$p\.lake\packages" $d.name
+  if (!(Test-Path "$dir\.git")) { throw $d.name }
+  Push-Location $dir
+  try {
+    $head = git rev-parse HEAD
+    if ($LASTEXITCODE -or $head -cne $d.rev) { throw $d.name }
+    [pscustomobject]@{Name=$d.name; Expected=$d.rev; HEAD=$head}
+  } finally { Pop-Location }
+}
+$revs | Export-Csv "$w\revisions.csv"
+'import Mathlib' | lake env lean --stdin 1> "$w\import.out" 2> "$w\import.err"
+if ($LASTEXITCODE) { throw 'Import failed' }
+Compare-ProjectSources | Export-Csv "$four\before.csv"
+if (Test-Path .lake\build) { throw 'Pre-existing project output' }
+\end{verbatim}
+\endgroup
+
+Check the actual revisions against Table~\ref{tab:git}. The cache
+can already contain entries on a repeat run. Compare identities
+and successful imports rather than requiring identical transfer
+counts or timings. Inspect the tree for pre-existing project artifacts,
+distinguishing dependency and configuration products as in Section~4.
+
+\subsection*{Build and reconstruct the two inventories}
+Use the order of Table~\ref{tab:build}. The following commands create
+the input tables for the archived audit scripts from the \emph{new}
+run. The standard output of the two direct Lean invocations is the
+source of the 173 responses. Do not count replays from Lake twice.
+
+\begingroup\footnotesize
+\begin{verbatim}
+$start = [datetime]::UtcNow
+Invoke-LoggedLake "$four\01" @('build','FPPc0.Audit')
+Invoke-LoggedLake "$four\02" @('env','lean','FPPc0/Audit.lean')
+Invoke-LoggedLake "$four\03" @('build','FPPc0.SequentialNormalStructure')
+Invoke-LoggedLake "$four\04" @('env','lean','FPPc0/SequentialNormalStructure.lean')
+Invoke-LoggedLake "$four\05" @('build','+FPPc0')
+$coverage = foreach ($f in $src) {
+  $a = '.lake/build/lib/lean/' + [IO.Path]::ChangeExtension($f.Path,'olean')
+  $data = Get-Item -LiteralPath $a
+  if (!$data.Length -or $data.LastWriteTimeUtc -lt $start) { throw $a }
+  [pscustomobject]@{Source=$f.Path; Artifact=$a; SHA256=(Get-FileHash $a).Hash}
+}
+$coverage | Export-Csv "$four\cobertura.csv"
+$answers = foreach ($line in Get-Content "$four\02.out","$four\04.out") {
+  if ($line -cmatch "^'([^']+)' depends on axioms: ") {
+    [pscustomobject]@{Declaration=$Matches[1]; Output=$line}
+  }
+}
+if ($answers.Count -ne 173) { throw 'Inspect query output' }
+$answers | Export-Csv "$four\axiomas.csv"
+Compare-ProjectSources | Export-Csv "$four\after.csv"
+\end{verbatim}
+\endgroup
+
+\subsection*{Run the external checks}
+Execute the reviewed helpers from the project root. For Stage 5 the
+archived scripts assume the sibling directories named above. They
+read and write the original CSV field names.
+
+\begingroup\footnotesize
+\begin{verbatim}
+Invoke-LoggedLake "$five\lean2" @('env','lean',"$five\Auditoria.lean")
+& "$five\Estatico.ps1" *> "$five\Estatico.log"
+& "$five\Conferencia.ps1" *> "$five\Conferencia.log"
+& "$five\Campos.ps1" *> "$five\Campos.log"
+Compare-ProjectSources | Export-Csv "$five\after.csv"
+$names = 'Semantica-v2','Formulas','Racionais-v2','Completude-v1'
+foreach ($n in $names) {
+  Invoke-LoggedLake "$six\$n" @('env','lean',"$six\$n.lean")
+}
+Compare-ProjectSources | Export-Csv "$six\after.csv"
+foreach ($entry in $coverage) {
+  if ((Get-FileHash $entry.Artifact).Hash -ne $entry.SHA256) {
+    throw $entry.Artifact
+  }
+}
+if ((Get-FileHash $paper).Hash -ne $texHash) { throw 'Manuscript changed' }
+if ((Get-FileHash $zip).Hash -ne $zipHash) { throw 'Archive changed' }
+\end{verbatim}
+\endgroup
+
+Inspect both streams even when an exit code is zero. The Stage 5
+output uses tab-separated records. The tags \texttt{M}, \texttt{L},
+\texttt{X} and \texttt{C} identify modules, listed names, extra
+names and examined constants, respectively. Require 39 module records,
+matching sets of 522 listed and examined pairs, no \texttt{MISSING}
+or \texttt{UNLISTED} records, and the final count 522. Check
+\texttt{constantes.csv} for false \texttt{Unsafe} and \texttt{Axiom}
+flags and an empty \texttt{Outside} list in every row. Compare the
+distribution with Table~\ref{tab:census}. Inspect the extra-name
+inventory and the lexical matches in context. For the four Stage 6
+files, match each query to its named response and require the counts
+in Table~\ref{tab:aux}. Read the expanded statements against manuscript
+lines 55, 80--86, 124--169, 291--317 and 1164--1192. This last
+comparison remains a mathematical task.
+
+\subsection*{Evidence retained}
+Stage 3 records include the revisions, cache and import logs, and
+source comparisons. Stage 4 retained the command ledger, separate
+streams, warnings, per-module timestamps and hashes. Stage 5 retained
+both versions of the Lean audit, the lexical and environment
+inventories and the cross-checks. Stage 6 retained the manuscript
+digests, complete successful and failed runs, semantic report and
+three technical annexes. Its evidence archive contains 40 entries
+verified against the local files. It covers Stage 6 alone. The
+following identifiers refer to the preserved records of this run.
+Local paths and times can change these digests on another computer.
+
+\begin{table}[htbp]
+\caption{SHA-256 identifiers of retained evidence. The first two
+rows refer to the respective \texttt{registros-sha256.csv} files.}
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Record & SHA-256\\
+\midrule
+Stage 4 index & \sha{C0C3B10369DFF2F8A13D72A187F07FD672A04076DF7DD27D31F9432BC2342A86}\\
+Stage 5 index & \sha{0D492C0F09EB485FF55165C0924059BB09A2D159495AB4ED5E6353D7457C52D7}\\
+Stage 6 ZIP & \sha{582B14E82141304ED6049FD527AB0C0760FE9978BB5E6DFD653EB5EA9CE9E423}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusions}
+
+The second computer reproduced the original project at the specified
+revisions, with all 39 local compiled modules accounted for and all
+43 original files unchanged. The module-based audit closed the gap
+in the original explicit query list. All 522 available project
+constants satisfied the stated axiom criterion.
+
+The expanded proofs support Theorem~1.1 and Proposition~3.1 for
+one common admissible construction. In particular, the domain of
+the fixed point is the original convex set, and the general normal
+structure assertion includes nonclosed sets. The two most important
+qualifications are the dependence on the original formal proofs and
+the smaller scope of the exported return-to-domain conclusion
+compared with the full written dichotomy. The evidence supports
+reproducibility and semantic correspondence within these limits.
+
+\end{document}
+
+%!file Etapa5 Auditoria.lean 1FA51C2BBF1466E9294F0F08F71E6AFB9AA7A8AE506A09B5D8A903E09AC55637
+%|import Lean
+%|import FPPc0
+%|import FPPc0.Audit
+%|import FPPc0.SequentialNormalStructure
+%|
+%|open Lean
+%|
+%|private def auditKind : ConstantInfo → String
+%|  | .axiomInfo _ => "axiom"
+%|  | .defnInfo _ => "definition"
+%|  | .thmInfo _ => "theorem"
+%|  | .opaqueInfo _ => "opaque"
+%|  | .quotInfo _ => "quotient"
+%|  | .inductInfo _ => "inductive"
+%|  | .ctorInfo _ => "constructor"
+%|  | .recInfo _ => "recursor"
+%|
+%|#print axioms FPPc0.normal_structure_of_bound
+%|
+%|#eval show CoreM Unit from do
+%|  let env := (← getEnv).setExporting false
+%|  let mut mods : NameSet := {}
+%|  let mut listed : NameSet := {}
+%|  let mut seen : NameSet := {}
+%|  for i in [:env.header.moduleNames.size] do
+%|    let m := env.header.moduleNames[i]!
+%|    unless (`FPPc0).isPrefixOf m do continue
+%|    mods := mods.insert m
+%|    let d := env.header.moduleData[i]!
+%|    IO.println s!"M\t{m}\t{d.constNames.size}\t{d.extraConstNames.size}"
+%|    for n in d.constNames do
+%|      listed := listed.insert n
+%|      IO.println s!"L\t{m}\t{n}"
+%|    for n in d.extraConstNames do
+%|      IO.println s!"X\t{m}\t{n}\t{(env.find? n).isSome}"
+%|  let mut total := 0
+%|  for (n, c) in env.constants do
+%|    let some idx := env.getModuleIdxFor? n | continue
+%|    let m := env.header.moduleNames[idx.toNat]!
+%|    unless mods.contains m do continue
+%|    seen := seen.insert n
+%|    total := total + 1
+%|    let axs ← Lean.collectAxioms n
+%|    let bad := axs.filter fun a => !([ ``propext, ``Classical.choice, ``Quot.sound ].contains a)
+%|    let render := fun (xs : Array Name) => String.intercalate "," (xs.toList.map toString)
+%|    IO.println s!"C\t{m}\t{n}\t{auditKind c}\t{c.isUnsafe}\t{auditKind c == "axiom"}\t[{render axs}]\t[{render bad}]"
+%|    unless listed.contains n do IO.println s!"UNLISTED\t{m}\t{n}"
+%|  for n in listed do
+%|    unless seen.contains n do IO.println s!"MISSING\t{n}"
+%|  IO.println s!"END\t{total}"
+%|
+%!end
+%!file Etapa5 Estatico.ps1 EC2BFF4732F609E8CA19D3FBC76C50A3939C32A82F7EF2E0B2941CD2D55883ED
+%|$ErrorActionPreference='Stop'
+%|$r=$PSScriptRoot
+%|$p=Join-Path (Split-Path $r) 'FPPc0'
+%|Set-Location $p
+%|$prior=(Import-Csv "$r\..\Etapa4\axiomas.csv").Declaration
+%|$decl=[Collections.Generic.List[object]]::new()
+%|$hits=[Collections.Generic.List[object]]::new()
+%|$lines=[Collections.Generic.List[object]]::new()
+%|$pattern='sorryAx|sorry|admit|axiom|unsafe|native_decide|implemented_by|extern|opaque|unsafeCast|ofReduceBool|ofReduceNat|reduceBool|reduceNat|trustCompiler|run_tac|run_cmd|run_elab|addDecl|addAndCompile|elab_rules|macro_rules|set_option|#eval|#reduce|#exit|@\[|\b(?:partial|nonrec|mutual|initialize|builtin_initialize|elab|syntax|macro|deriving|attribute|unseal|eval|decide|exact\?|suggest|grind\?|native|meta|postulate|constant|constants|unreachable|panic|sorryAx|implementedBy|export|include|omit|axioms|prelude|private|protected)\b'
+%|$stats=foreach($file in Import-Csv "$r\antes.csv"){
+%| if($file.Path -cnotlike '*.lean'){continue}
+%| $mod=$file.Path.Substring(0,$file.Path.Length-5).Replace('/','.')
+%| $ns='';$depth=0;$i=0;$start=$decl.Count
+%| foreach($line in [IO.File]::ReadAllLines((Join-Path $p $file.Path))){
+%|  $i++;$code='';$pos=0
+%|  while($pos -lt $line.Length){
+%|   $old=$pos
+%|   if($depth){
+%|    $type=$comment
+%|    $m=[regex]::Match($line.Substring($pos),'/-|-/')
+%|    if(!$m.Success){$pos=$line.Length}else{$pos+=$m.Index+2;if($m.Value -eq '/-'){$depth++}else{$depth--}}
+%|   }else{
+%|    $m=[regex]::Match($line.Substring($pos),'/-|--|"')
+%|    if(!$m.Success){$type='code';$pos=$line.Length}
+%|    elseif($m.Index){$type='code';$pos+=$m.Index}
+%|    elseif($m.Value -eq '--'){$type='comment';$pos=$line.Length}
+%|    elseif($m.Value -eq '"'){$type='string';$s=[regex]::Match($line.Substring($pos),'^"(?:\\.|[^"\\])*"');if(!$s.Success){throw $line};$pos+=$s.Length}
+%|    else{$comment=if($line.Substring($pos) -match '^/-(?:-|!)'){'documentation'}else{'comment'};$type=$comment;$depth=1;$pos+=2}
+%|   }
+%|   $part=$line.Substring($old,$pos-$old)
+%|   if($type -eq 'code'){$code+=$part}else{$code+=' '*$part.Length}
+%|   foreach($hit in [regex]::Matches($part,$pattern)){
+%|    $label=$type
+%|    if($type -eq 'code' -and $line -cmatch '^\s*#print axioms ' -and $hit.Value -eq 'axiom'){$label='query'}
+%|    elseif($type -eq 'code' -and ($part.Substring(0,$hit.Index) -match '[\w'']$' -or $part.Substring($hit.Index+$hit.Length) -match '^[\w'']')){$label='identifier'}
+%|    $hits.Add([pscustomobject]@{File=$file.Path;Line=$i;Column=$old+$hit.Index+1;Context=$label;Token=$hit.Value;Text=$line})
+%|   }
+%|  }
+%|  if($code.Trim()){
+%|   $lines.Add([pscustomobject]@{File=$file.Path;Line=$i;Code=$code})
+%|   if($code -cmatch '^namespace\s+(\S+)'){$ns+=$Matches[1]+'.'}
+%|   if($code -cmatch '^end (Weights|FPPc0)\s*$'){$ns=$ns.Substring(0,$ns.Length-$Matches[1].Length-1)}
+%|   if($code -cmatch '^\s*(theorem|lemma|def|abbrev|structure|instance|class|inductive|opaque|axiom)\s+(\S+)'){
+%|    $name=$ns+$Matches[2];$kind=$Matches[1]
+%|    $decl.Add([pscustomobject]@{Module=$mod;Line=$i;Kind=$kind;Name=$name;Prior=($name -cin $prior)})
+%|   }
+%|  }
+%| }
+%| if($depth -or $ns){throw $file.Path}
+%| [pscustomobject]@{Module=$mod;Lines=$i;Declarations=$decl.Count-$start}
+%|}
+%|$stats | Export-Csv "$r\fontes.csv"
+%|$decl | Export-Csv "$r\declaracoes.csv"
+%|$hits | Export-Csv "$r\ocorrencias.csv"
+%|$lines | Export-Csv "$r\codigo.csv"
+%|$decl | Group-Object Kind | Format-Table Name,Count
+%|$decl | Where-Object {$_.Kind -in 'theorem','lemma' -and !$_.Prior} | Format-Table
+%|$hits | Group-Object Context,Token | Format-Table Name,Count
+%|$lines.Code | Where-Object {$_ -cmatch '^\S'} | ForEach-Object {($_ -split '\s+')[0]} | Group-Object | Format-Table Name,Count
+%|
+%!end
+%!file Etapa5 Conferencia.ps1 4320620B06B020215C00A2DAD7C9FDF1A7D919E898974205EE7E2033747649C0
+%|$ErrorActionPreference='Stop'
+%|$r=$PSScriptRoot
+%|Set-Location "$r\..\FPPc0"
+%|$raw=Get-Content "$r\lean2.out"
+%|$dec=Import-Csv "$r\declaracoes.csv"
+%|$src=Import-Csv "$r\fontes.csv"
+%|$old=Import-Csv "$r\..\Etapa4\axiomas.csv"
+%|function Read-Tag($tag,$fields){
+%| $raw -cmatch "^$tag\s" | ConvertFrom-Csv -Delimiter ([char]9) -Header (('Tag,'+$fields).Split(','))
+%|}
+%|$c=Read-Tag C 'Module,Name,Kind,Unsafe,Axiom,Dependencies,Outside'
+%|$m=Read-Tag M 'Module,CountDeclared,Extra'
+%|$l=Read-Tag L 'Module,Name'
+%|$x=Read-Tag X 'Module,Name,Available'
+%|$x | Export-Csv "$r\extras.csv"
+%|$m | Export-Csv "$r\modulos.csv"
+%|function Assert-Matching($a,$b,$what){
+%| $diff=Compare-Object -CaseSensitive @($a) @($b)
+%| if($diff){$diff;throw $what}
+%| "$what OK $(@($a).Count)"
+%|}
+%|Assert-Matching $src.Module $m.Module 'modulos'
+%|Assert-Matching ($l | ForEach-Object {"$($_.Module):$($_.Name)"}) ($c | ForEach-Object {"$($_.Module):$($_.Name)"}) 'constantes'
+%|Assert-Matching $old.Declaration ($dec | Where-Object Prior -eq True).Name 'etapa4'
+%|$byName=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+%|foreach($item in $c){
+%| $byName.Add($item.Name,$item)
+%| $item | Add-Member Explicit ($item.Name -cin $dec.Name)
+%| $item | Add-Member InPrevious ($item.Name -cin $old.Declaration)
+%|}
+%|$c | Sort-Object Module,Name | Export-Csv "$r\constantes.csv"
+%|foreach($d in $dec){
+%| $k=$byName[$d.Name]
+%| $expected=switch($d.Kind){theorem{'theorem'} structure{'inductive'} default{'definition'}}
+%| if($k.Module -cne $d.Module -or $k.Kind -cne $expected){throw $d.Name}
+%|}
+%|foreach($item in $old){
+%| if(($item.Output.Split(':')[-1] -replace ' ','') -cne $byName[$item.Declaration].Dependencies){throw $item.Declaration}
+%|}
+%|foreach($e in $x){if([bool]::Parse($e.Available) -ne $byName.ContainsKey($e.Name)){throw $e.Name}}
+%|$c | Where-Object Kind -eq theorem | Export-Csv "$r\teoremas.csv"
+%|$special=foreach($n in 'main_theorem','renorm_fpp','normal_structure_of_bound','normal_structure_linf','normal_structure_c0','proposition_3_1'){
+%| $byName["FPPc0.$n"]
+%|}
+%|$special | Export-Csv "$r\seis.csv"
+%|$c | Group-Object Kind,Explicit | Format-Table Name,Count
+%|$c | Group-Object Dependencies | Format-Table Name,Count
+%|$c | Where-Object {$_.Axiom -ne 'false' -or $_.Unsafe -ne 'false' -or $_.Outside -ne '[]'} | Format-Table
+%|$art=foreach($o in Import-Csv "$r\..\Etapa4\cobertura.csv"){
+%| $h=(Get-FileHash $o.Artifact).Hash
+%| [pscustomobject]@{File=$o.Artifact;SHA256=$h;Same=($h -eq $o.SHA256)}
+%|}
+%|$art | Export-Csv "$r\oleans.csv"
+%|$art | Group-Object Same | Format-Table Name,Count
+%|
+%!end
+%!file Etapa5 Campos.ps1 876D989825A683E97CBC2B46E727847F620D06CA0D928AAB407F5AB1FF5AD476
+%|$r=$PSScriptRoot
+%|$c=Import-Csv "$r\constantes.csv"
+%|$struct=''
+%|$fields=foreach($row in Import-Csv "$r\codigo.csv"){
+%| if($row.Code -cmatch '^\S'){
+%|   $struct=if($row.Code -cmatch '^structure (\S+)'){$Matches[1]}
+%| }elseif($struct -and $row.Code -cmatch '^  (\w+) :'){
+%|   $name="FPPc0.$struct."+$Matches[1]
+%|   $entry=@($c | Where-Object Name -CEQ $name)
+%|   if($entry.Count -ne 1){throw $name}
+%|   [pscustomobject]@{Source=$row.File;Line=$row.Line;Name=$name;Kind=$entry[0].Kind;Dependencies=$entry[0].Dependencies}
+%| }
+%|}
+%|$fields | Export-Csv "$r\campos.csv"
+%|$fields | Group-Object Kind | Format-Table Name,Count
+%|
+%!end
+%!file Etapa6 Semantica-v2.lean F4CBE0191F220272306ADF021B75878D267DE4DEDBEEDA771A66EAF0DE177C9A
+%|import FPPc0.Audit
+%|import FPPc0.SequentialNormalStructure
+%|
+%|/- Auditoria externa. Os dois espaços são tipos da Mathlib.
+%|   Nenhuma instância de norma é substituída. -/
+%|open Filter
+%|open scoped Topology
+%|noncomputable section
+%|namespace Revisao
+%|
+%|abbrev X := ZeroAtInftyContinuousMap ℕ ℝ
+%|abbrev Y := BoundedContinuousFunction ℕ ℝ
+%|
+%|theorem null_iff (u : ℕ → ℝ) :
+%|    (∃ x : X, ∀ i, x i = u i) ↔ Tendsto u atTop (𝓝 0) :=
+%|  FPPc0.mem_cZero_iff u
+%|
+%|theorem bounded_seq_iff (u : ℕ → ℝ) :
+%|    (∃ x : Y, ∀ i, x i = u i) ↔ ∃ B : ℝ, ∀ i, |u i| ≤ B := by
+%|  constructor
+%|  · rintro ⟨x, h⟩
+%|    refine ⟨‖x‖, fun i => ?_⟩
+%|    rw [← h i, ← Real.norm_eq_abs]
+%|    exact x.norm_coe_le_norm i
+%|  · rintro ⟨B, h⟩
+%|    exact ⟨BoundedContinuousFunction.ofNormedAddCommGroupDiscrete u B
+%|      (fun i => by rw [Real.norm_eq_abs]; exact h i), fun _ => rfl⟩
+%|
+%|theorem sup_Y (y : Y) : ‖y‖ = ⨆ i, |y i| := by
+%|  simp only [BoundedContinuousFunction.norm_eq_iSup_norm, Real.norm_eq_abs]
+%|
+%|theorem sup_X (x : X) : ‖x‖ = ⨆ i, |x i| :=
+%|  (FPPc0.inclusion_norm x).symm.trans (sup_Y x.toBCF)
+%|
+%|section
+%|variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+%|variable (P : Seminorm ℝ E) {K : ℝ}
+%|
+%|theorem definite (lo : ∀ x, ‖x‖ ≤ P x) (x : E) : P x = 0 ↔ x = 0 := by
+%|  constructor
+%|  · intro h
+%|    exact norm_eq_zero.mp (le_antisymm ((lo x).trans_eq h) (norm_nonneg x))
+%|  · rintro rfl
+%|    exact map_zero P
+%|
+%|theorem bounded_iff (lo : ∀ x, ‖x‖ ≤ P x) (hk : 0 < K)
+%|    (hi : ∀ x, P x ≤ K * ‖x‖) (A : Set E) :
+%|    Bornology.IsBounded A ↔ ∃ B : ℝ, ∀ x ∈ A, P x ≤ B := by
+%|  rw [isBounded_iff_forall_norm_le]
+%|  constructor
+%|  · rintro ⟨B, h⟩
+%|    exact ⟨K * B, fun x hx => (hi x).trans (mul_le_mul_of_nonneg_left (h x hx) hk.le)⟩
+%|  · rintro ⟨B, h⟩
+%|    exact ⟨B, fun x hx => (lo x).trans (h x hx)⟩
+%|
+%|theorem closed_iff (lo : ∀ x, ‖x‖ ≤ P x) (hk : 0 < K)
+%|    (hi : ∀ x, P x ≤ K * ‖x‖) (A : Set E) :
+%|    IsClosed A ↔ ∀ x : E, (∀ ε : ℝ, 0 < ε → ∃ y ∈ A, P (x-y) < ε) → x ∈ A := by
+%|  constructor
+%|  · intro h x hx
+%|    apply h.closure_subset
+%|    apply Metric.mem_closure_iff.mpr
+%|    intro ε he
+%|    obtain ⟨y, hy, hxy⟩ := hx ε he
+%|    exact ⟨y, hy, by rw [dist_eq_norm]; exact (lo _).trans_lt hxy⟩
+%|  · intro h
+%|    apply isClosed_of_closure_subset
+%|    intro x hx
+%|    apply h x
+%|    intro ε he
+%|    obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.mp hx (ε/K) (div_pos he hk)
+%|    rw [dist_eq_norm] at hxy
+%|    refine ⟨y, hy, (hi _).trans_lt ?_⟩
+%|    rw [mul_comm]
+%|    exact (lt_div_iff₀ hk).mp hxy
+%|
+%|theorem genuine_suprema (A : Set E) (ha : A.Nonempty)
+%|    (hb : ∃ B : ℝ, ∀ x ∈ A, P x ≤ B) :
+%|    IsLUB {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, P (x-y) = t}
+%|      (sSup {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, P (x-y) = t}) ∧
+%|    ∀ v ∈ A, IsLUB {t : ℝ | ∃ y ∈ A, P (y-v) = t}
+%|      (sSup {t : ℝ | ∃ y ∈ A, P (y-v) = t}) := by
+%|  obtain ⟨z,hz⟩ := ha
+%|  obtain ⟨B,hB⟩ := hb
+%|  have pair (x : E) (hx : x ∈ A) (y : E) (hy : y ∈ A) : P (x-y) ≤ B+B :=
+%|    (map_sub_le_add P x y).trans (add_le_add (hB x hx) (hB y hy))
+%|  constructor
+%|  · refine isLUB_csSup ?_ ⟨B+B, ?_⟩
+%|    · exact ⟨_, z, hz, z, hz, rfl⟩
+%|    rintro _ ⟨x, hx, y, hy, rfl⟩
+%|    exact pair x hx y hy
+%|  · intro v hv
+%|    refine isLUB_csSup ?_ ⟨B+B, ?_⟩
+%|    · exact ⟨_, v, hv, rfl⟩
+%|    rintro _ ⟨x, hx, rfl⟩
+%|    exact pair x hx v hv
+%|
+%|theorem radius_symm (A : Set E) (v : E) :
+%|    {t : ℝ | ∃ y ∈ A, P (y-v) = t} = {t : ℝ | ∃ y ∈ A, P (v-y) = t} := by
+%|  ext t
+%|  simp only [Set.mem_ofPred_eq]
+%|  constructor <;> rintro ⟨y,hy,rfl⟩ <;> exact ⟨y,hy,map_sub_rev P _ _⟩
+%|end
+%|
+%|theorem every_code (l : List (ℕ × ℚ)) (b : ℕ) :
+%|    ∃ k ≥ b, FPPc0.tests k = FPPc0.test l := by
+%|  obtain ⟨m,hm⟩ := Classical.choose_spec (exists_surjective_nat FPPc0.Code) l
+%|  have he : FPPc0.codes m = l := hm
+%|  refine ⟨Nat.pair m b, Nat.right_le_pair _ _, ?_⟩
+%|  rw [FPPc0.tests, Nat.unpair_pair]
+%|  exact congrArg FPPc0.test he
+%|
+%|theorem unscaled (l : List (ℕ × ℚ)) (hm : FPPc0.mass l ≤ 1) (b : ℕ) :
+%|    ∃ k ≥ b, FPPc0.tests k = FPPc0.raw l := by
+%|  obtain ⟨k,hk,h⟩ := every_code l b
+%|  exact ⟨k,hk,by simpa only [FPPc0.test, max_eq_left hm, inv_one, one_smul] using h⟩
+%|
+%|theorem both_signs (k i : ℕ) (s : Bool) :
+%|    ∃ j, FPPc0.signedTests j = FPPc0.signedTest k i s := by
+%|  obtain ⟨j,hj⟩ := Classical.choose_spec (exists_surjective_nat FPPc0.SignedIndex) (k,i,s)
+%|  have he : FPPc0.indices j = (k,i,s) := hj
+%|  exact ⟨j,by simp only [FPPc0.signedTests, he]⟩
+%|
+%|/- Direção obtida da declaração principal, sem escolher de antemão sua testemunha. -/
+%|theorem from_main :
+%|    ∀ η : ℝ, 0 < η → ∃ n : Seminorm ℝ X,
+%|    (∀ x : X, ‖x‖ ≤ n x ∧ n x ≤ (1 + η) * ‖x‖ ∧ (n x = 0 ↔ x = 0)) ∧
+%|    ∀ C : Set X, C.Nonempty → (∃ B : ℝ, ∀ x ∈ C, n x ≤ B) →
+%|      (∀ x : X, (∀ ε : ℝ, 0 < ε → ∃ y ∈ C, n (x-y) < ε) → x ∈ C) →
+%|      Convex ℝ C → ∀ T : C → C,
+%|      (∀ x y : C, n ((T x : X) - (T y : X)) ≤ n ((x : X) - (y : X))) →
+%|        ∃ x : C, T x = x := by
+%|  intro η hη
+%|  obtain ⟨n,h,hf⟩ := FPPc0.main_theorem η hη
+%|  have hk : 0 < 1+η := by positivity
+%|  have lo (x : X) := (h x).1
+%|  have hi (x : X) := (h x).2
+%|  refine ⟨n, fun x => ⟨lo x,hi x,definite n lo x⟩, ?_⟩
+%|  intro C hne hb hcl hc T hT
+%|  exact hf C hne ((bounded_iff n lo hk hi C).mpr hb)
+%|    ((closed_iff n lo hk hi C).mpr hcl) hc T hT
+%|
+%|/- Convexidade, limitação, fechamento métrico, raio e diâmetro expandidos. -/
+%|theorem simultaneous :
+%|    ∀ η : ℝ, 0 < η → ∃ N : Seminorm ℝ Y, ∃ n : Seminorm ℝ X,
+%|    (∀ x : X, n x = N x.toBCF) ∧
+%|    (∀ y : Y, ‖y‖ ≤ N y ∧ N y ≤ (1 + η) * ‖y‖ ∧ (N y = 0 ↔ y = 0)) ∧
+%|    (∀ x : X, ‖x‖ ≤ n x ∧ n x ≤ (1 + η) * ‖x‖ ∧ (n x = 0 ↔ x = 0)) ∧
+%|    (∀ C : Set X, (∃ x, x ∈ C) →
+%|      (∃ B : ℝ, ∀ x ∈ C, n x ≤ B) →
+%|      (∀ x : X, (∀ ε : ℝ, 0 < ε → ∃ y ∈ C, n (x-y) < ε) → x ∈ C) →
+%|      (∀ x ∈ C, ∀ y ∈ C, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a+b = 1 → a • x + b • y ∈ C) →
+%|      ∀ T : C → C, (∀ x y : C, n ((T x : X) - (T y : X)) ≤ n ((x : X) - (y : X))) →
+%|        ∃ x : C, T x = x) ∧
+%|    (∀ A : Set Y, (∃ x, x ∈ A) →
+%|      (∃ B : ℝ, ∀ x ∈ A, N x ≤ B) →
+%|      (∀ x ∈ A, ∀ y ∈ A, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a+b = 1 → a • x + b • y ∈ A) →
+%|      0 < sSup {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, N (x-y) = t} →
+%|      ∃ v ∈ A, sSup {t : ℝ | ∃ y ∈ A, N (y-v) = t} <
+%|        sSup {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, N (x-y) = t}) ∧
+%|    (∀ A : Set X, (∃ x, x ∈ A) →
+%|      (∃ B : ℝ, ∀ x ∈ A, n x ≤ B) →
+%|      (∀ x ∈ A, ∀ y ∈ A, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → a+b = 1 → a • x + b • y ∈ A) →
+%|      0 < sSup {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, n (x-y) = t} →
+%|      ∃ v ∈ A, sSup {t : ℝ | ∃ y ∈ A, n (y-v) = t} <
+%|        sSup {t : ℝ | ∃ x ∈ A, ∃ y ∈ A, n (x-y) = t}) := by
+%|  intro η hη
+%|  let N := (FPPc0.outerW hη).norm
+%|  let n := FPPc0.renorm hη
+%|  have hk : 0 < 1 + η := by positivity
+%|  have loY (y : Y) : ‖y‖ ≤ N y := (FPPc0.outerW hη).lower y
+%|  have hiY (y : Y) : N y ≤ (1+η) * ‖y‖ :=
+%|    (FPPc0.outer_upper hη y).trans
+%|      (mul_le_mul_of_nonneg_right (FPPc0.factor_bounds hη).2.2 (norm_nonneg y))
+%|  have loX (x : X) : ‖x‖ ≤ n x := (FPPc0.renorm_bounds hη x).1
+%|  have hiX (x : X) : n x ≤ (1+η) * ‖x‖ := (FPPc0.renorm_bounds hη x).2
+%|  refine ⟨N, n, fun _ => rfl, fun y => ⟨loY y,hiY y,definite N loY y⟩,
+%|    fun x => ⟨loX x,hiX x,definite n loX x⟩, ?_, ?_, ?_⟩
+%|  · intro C hne hb hcl hc T hT
+%|    have hconv : Convex ℝ C := by
+%|      intro x hx y hy a b ha hba hab
+%|      exact hc x hx y hy a b ha hba hab
+%|    exact FPPc0.renorm_fpp hη C hne ((bounded_iff n loX hk hiX C).mpr hb)
+%|      ((closed_iff n loX hk hiX C).mpr hcl) hconv T hT
+%|  · intro A hne hb hc hd
+%|    have hconv : Convex ℝ A := by
+%|      intro x hx y hy a b ha hba hab
+%|      exact hc x hx y hy a b ha hba hab
+%|    obtain ⟨v,hv,hr⟩ := (FPPc0.proposition_3_1 hη).1 A hne
+%|      ((bounded_iff N loY hk hiY A).mpr hb) hconv hd
+%|    refine ⟨v,hv,?_⟩
+%|    rw [radius_symm N A v]
+%|    exact hr
+%|  · intro A hne hb hc hd
+%|    have hconv : Convex ℝ A := by
+%|      intro x hx y hy a b ha hba hab
+%|      exact hc x hx y hy a b ha hba hab
+%|    obtain ⟨v,hv,hr⟩ := (FPPc0.proposition_3_1 hη).2 A hne
+%|      ((bounded_iff n loX hk hiX A).mpr hb) hconv hd
+%|    refine ⟨v,hv,?_⟩
+%|    rw [radius_symm n A v]
+%|    exact hr
+%|
+%|#print axioms null_iff
+%|#print axioms bounded_seq_iff
+%|#print axioms sup_X
+%|#print axioms sup_Y
+%|#print axioms definite
+%|#print axioms bounded_iff
+%|#print axioms closed_iff
+%|#print axioms genuine_suprema
+%|#print axioms radius_symm
+%|#print axioms every_code
+%|#print axioms unscaled
+%|#print axioms both_signs
+%|#check from_main
+%|#print axioms from_main
+%|#check simultaneous
+%|#print axioms simultaneous
+%|end Revisao
+%|end
+%|
+%!end
+%!file Etapa6 Formulas.lean B81D3DAB1E0DC92DD634B7B5CD1622D8CB162D2337A70B542377C420DE78368D
+%|import FPPc0.MainTheorem
+%|
+%|open FPPc0 Filter
+%|open scoped Topology
+%|
+%|namespace RefereeFormulas
+%|
+%|/-- The inserted base is redundant as soon as the base coefficients tend to one. -/
+%|theorem removeMax (W : Weights) (ha : Tendsto W.a atTop (𝓝 1)) (A : ℝ) (v : SeqB) :
+%|    W.value A v = ⨆ i, W.term A v i := by
+%|  have hb : BddAbove (Set.range (W.term A v)) := by
+%|    refine ⟨W.value A v, ?_⟩
+%|    rintro _ ⟨i, rfl⟩
+%|    exact W.term_le A v i
+%|  apply max_eq_right
+%|  have ht : Tendsto (fun i => W.a i * A) atTop (𝓝 A) := by
+%|    simpa only [one_mul] using ha.mul_const A
+%|  apply le_of_tendsto ht
+%|  exact Eventually.of_forall fun i =>
+%|    (le_add_of_nonneg_right (mul_nonneg (W.pos i).le (abs_nonneg (W.f i v)))).trans
+%|      (le_ciSup hb i)
+%|
+%|theorem innerBase : Tendsto innerW.a atTop (𝓝 1) := by
+%|  change Tendsto (fun k => 1 - (gapWeight k)^2) atTop (𝓝 1)
+%|  simpa using (gap_tends.pow 2).const_sub 1
+%|
+%|theorem outerBase {η : ℝ} (hη : 0 < η) :
+%|    Tendsto (outerW hη).a atTop (𝓝 1) := by
+%|  change Tendsto (fun k => 1 - (outerW hη).b k / 2) atTop (𝓝 1)
+%|  simpa using ((outerW hη).decay.div_const 2).const_sub 1
+%|
+%|theorem innerFormula (x : SeqB) :
+%|    innerW.norm x = ⨆ k : ℕ,
+%|      (1 - (1 / 2^((k+1)^2) : ℝ)^2) * ‖x‖ +
+%|        (1 / 2^((k+1)^2) : ℝ) * |tests k x| :=
+%|  removeMax innerW innerBase ‖x‖ x
+%|
+%|theorem outerFormula {η : ℝ} (hη : 0 < η) (x : SeqB) :
+%|    (outerW hη).norm x = ⨆ j : ℕ,
+%|      (1 - (min (1/50) η / 2^(j+1))/2) * ‖x‖ +
+%|        (min (1/50) η / 2^(j+1)) * |signedTests j x| :=
+%|  removeMax (outerW hη) (outerBase hη) ‖x‖ x
+%|
+%|theorem restrictedFormula {η : ℝ} (hη : 0 < η) (x : CZero) :
+%|    renorm hη x = ⨆ j : ℕ,
+%|      (1 - (min (1/50) η / 2^(j+1))/2) * ‖x‖ +
+%|        (min (1/50) η / 2^(j+1)) * |signedTests j (inclusion x)| := by
+%|  have h := outerFormula hη (inclusion x)
+%|  rw [show ‖inclusion x‖ = ‖x‖ from inclusion_norm x] at h
+%|  exact h
+%|
+%|theorem everyCode (l : Code) (n : ℕ) : ∃ k ≥ n, tests k = test l := by
+%|  obtain ⟨m,hm⟩ := Classical.choose_spec (exists_surjective_nat Code) l
+%|  have he : codes m = l := hm
+%|  refine ⟨Nat.pair m n, Nat.right_le_pair _ _, ?_⟩
+%|  simp [tests, he]
+%|
+%|theorem bothSigns (k i : ℕ) (s : Bool) : ∃ j, signedTests j =
+%|    (1 - (gapWeight k)^2) • ev i + (if s then gapWeight k else -gapWeight k) • tests k := by
+%|  obtain ⟨j,hj⟩ := Classical.choose_spec (exists_surjective_nat SignedIndex) (k,i,s)
+%|  have he : indices j = (k,i,s) := hj
+%|  use j
+%|  rw [signedTests, he]
+%|  rfl
+%|
+%|#print axioms removeMax
+%|#print axioms innerBase
+%|#print axioms outerBase
+%|#print axioms innerFormula
+%|#print axioms outerFormula
+%|#print axioms restrictedFormula
+%|#print axioms everyCode
+%|#print axioms bothSigns
+%|end RefereeFormulas
+%|
+%!end
+%!file Etapa6 Racionais-v2.lean 8CCED12B67D65E13ADC52D1E1B671088FEBE70EAE769C82173D166CA1FF87B1C
+%|import FPPc0.MainTheorem
+%|open FPPc0
+%|noncomputable section
+%|namespace BallAudit
+%|
+%|/- Coeficientes agregados por coordenada. Uma lista pode repetir índices. -/
+%|def coeff : Code → ℕ → ℚ
+%|  | [], _ => 0
+%|  | (j,r) :: l, i => (if i = j then r else 0) + coeff l i
+%|
+%|def massQ : Code → ℚ
+%|  | [] => 0
+%|  | (_,r) :: l => |r| + massQ l
+%|
+%|theorem realMass (l : Code) : (massQ l : ℝ) = mass l := by
+%|  induction l with
+%|  | nil => simp [massQ, mass]
+%|  | cons p l ih =>
+%|    obtain ⟨j,r⟩ := p
+%|    simp [massQ, mass, ih]
+%|
+%|theorem group (l : Code) (s : Finset ℕ) (hs : ∀ p ∈ l, p.1 ∈ s) :
+%|    (∑ i ∈ s, |coeff l i|) ≤ massQ l ∧
+%|    ∀ x : SeqB, raw l x = ∑ i ∈ s, (coeff l i : ℝ) * x i := by
+%|  induction l with
+%|  | nil => simp [coeff, raw, massQ]
+%|  | cons p l ih =>
+%|    obtain ⟨j,r⟩ := p
+%|    have hj : j ∈ s := hs (j,r) (by simp)
+%|    obtain ⟨hb,he⟩ := ih (fun a ha => hs a (by simp [ha]))
+%|    constructor
+%|    · calc
+%|        _ ≤ ∑ i ∈ s, (|(if i = j then r else 0)| + |coeff l i|) :=
+%|          Finset.sum_le_sum fun i _ => abs_add_le _ _
+%|        _ = |r| + ∑ i ∈ s, |coeff l i| := by
+%|          rw [Finset.sum_add_distrib]
+%|          simp [apply_ite abs, hj]
+%|        _ ≤ massQ ((j,r)::l) := add_le_add le_rfl hb
+%|    · intro x
+%|      change (r : ℝ) * x j + raw l x = _
+%|      rw [he]
+%|      have castIf (i : ℕ) :
+%|          ((if i = j then r else 0 : ℚ) : ℝ) = if i = j then (r : ℝ) else 0 := by
+%|        by_cases h : i = j <;> simp [h]
+%|      simp [coeff, add_mul, castIf, ite_mul, Finset.sum_add_distrib, hj]
+%|
+%|/- Cada teste pertence à bola racional de suporte finito. -/
+%|theorem inside (k : ℕ) :
+%|    ∃ (s : Finset ℕ) (q : ℕ → ℚ), (∑ i ∈ s, |q i|) ≤ 1 ∧
+%|      ∀ x : SeqB, tests k x = ∑ i ∈ s, (q i : ℝ) * x i := by
+%|  let l := codes (Nat.unpair k).1
+%|  let s := (l.map Prod.fst).toFinset
+%|  let D := max 1 (massQ l)
+%|  have hp : 0 < D := lt_max_of_lt_left one_pos
+%|  obtain ⟨hb,he⟩ := group l s (fun p h => List.mem_toFinset.mpr (List.mem_map_of_mem h))
+%|  refine ⟨s, fun i => D⁻¹ * coeff l i, ?_, ?_⟩
+%|  · simp only [abs_mul, abs_of_pos (inv_pos.mpr hp), ← Finset.mul_sum]
+%|    rw [inv_mul_le_iff₀ hp, mul_one]
+%|    exact hb.trans (le_max_right _ _)
+%|  · intro x
+%|    have hd : (D : ℝ) = max 1 (mass l) := by simp [D, realMass]
+%|    change (max 1 (mass l))⁻¹ * raw l x = _
+%|    rw [he, Finset.mul_sum]
+%|    apply Finset.sum_congr rfl
+%|    intro i _
+%|    simp [hd, mul_assoc]
+%|
+%|theorem encode (s : Finset ℕ) (q : ℕ → ℚ) :
+%|    ∃ l : Code, massQ l = (∑ i ∈ s, |q i|) ∧
+%|      ∀ x : SeqB, raw l x = ∑ i ∈ s, (q i : ℝ) * x i := by
+%|  induction s using Finset.induction_on with
+%|  | empty => exact ⟨[], by simp [massQ], by simp [raw]⟩
+%|  | @insert i s hi ih =>
+%|    obtain ⟨l,hm,he⟩ := ih
+%|    refine ⟨(i,q i) :: l, by simp [massQ,hi,hm], ?_⟩
+%|    intro x
+%|    change (q i : ℝ) * x i + raw l x = _
+%|    rw [he, Finset.sum_insert hi]
+%|
+%|theorem recurrent (s : Finset ℕ) (q : ℕ → ℚ) (hq : (∑ i ∈ s, |q i|) ≤ 1) (b : ℕ) :
+%|    ∃ k ≥ b, ∀ x : SeqB, tests k x = ∑ i ∈ s, (q i : ℝ) * x i := by
+%|  obtain ⟨l,hm,he⟩ := encode s q
+%|  have hb : mass l ≤ 1 := by
+%|    rw [← realMass]
+%|    exact_mod_cast hm.le.trans hq
+%|  obtain ⟨m,ha⟩ := Classical.choose_spec (exists_surjective_nat Code) l
+%|  have hc : codes m = l := ha
+%|  refine ⟨Nat.pair m b, Nat.right_le_pair _ _, ?_⟩
+%|  intro x
+%|  simp only [tests, Nat.unpair_pair, hc, test, max_eq_left hb, inv_one, one_smul, he]
+%|
+%|#print axioms realMass
+%|#print axioms group
+%|#print axioms inside
+%|#print axioms encode
+%|#print axioms recurrent
+%|end BallAudit
+%|end
+%!end
+%!file Etapa6 Completude-v1.lean 5C2F5F389146D7B9FDFA3242EDBCD71C20029F9C86E9F667289C461F7172EC98
+%|import FPPc0.MainTheorem
+%|open Filter
+%|open scoped Topology
+%|
+%|namespace BanachAudit
+%|
+%|/- Completude pela definição sequencial na métrica induzida pela nova norma. -/
+%|theorem complete {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+%|    (P : Seminorm ℝ E) {K : ℝ} (hK : 0 < K)
+%|    (hl : ∀ x, ‖x‖ ≤ P x) (hu : ∀ x, P x ≤ K * ‖x‖)
+%|    (u : ℕ → E) (h : ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, ∀ j ≥ m, P (u i - u j) < ε) :
+%|    ∃ x : E, ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, P (u i - x) < ε := by
+%|  have hc : CauchySeq u := by
+%|    apply Metric.cauchySeq_iff.mpr
+%|    intro ε he
+%|    obtain ⟨m,hm⟩ := h ε he
+%|    refine ⟨m, fun i hi j hj => ?_⟩
+%|    rw [dist_eq_norm]
+%|    exact (hl _).trans_lt (hm i hi j hj)
+%|  obtain ⟨x,hx⟩ := cauchySeq_tendsto_of_complete hc
+%|  refine ⟨x, fun ε he => ?_⟩
+%|  obtain ⟨m,hm⟩ := eventually_atTop.1 (Metric.tendsto_nhds.mp hx (ε/K) (div_pos he hK))
+%|  refine ⟨m, fun i hi => (hu _).trans_lt ?_⟩
+%|  have d := hm i hi
+%|  rw [dist_eq_norm] at d
+%|  rw [mul_comm]
+%|  exact (lt_div_iff₀ hK).mp d
+%|
+%|open FPPc0
+%|theorem linf {η : ℝ} (hη : 0 < η) (u : ℕ → Linfty)
+%|    (h : ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, ∀ j ≥ m, (outerW hη).norm (u i - u j) < ε) :
+%|    ∃ x : Linfty, ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, (outerW hη).norm (u i - x) < ε := by
+%|  refine complete (outerW hη).norm (K := 1+η) (by positivity) (outerW hη).lower ?_ u h
+%|  intro y
+%|  exact (outer_upper hη y).trans
+%|    (mul_le_mul_of_nonneg_right (factor_bounds hη).2.2 (norm_nonneg y))
+%|
+%|theorem c0 {η : ℝ} (hη : 0 < η) (u : ℕ → CZero)
+%|    (h : ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, ∀ j ≥ m, renorm hη (u i - u j) < ε) :
+%|    ∃ x : CZero, ∀ ε : ℝ, 0 < ε → ∃ m, ∀ i ≥ m, renorm hη (u i - x) < ε :=
+%|  complete (renorm hη) (K := 1+η) (by positivity) (fun x => (renorm_bounds hη x).1)
+%|    (fun x => (renorm_bounds hη x).2) u h
+%|
+%|#print axioms complete
+%|#print axioms linf
+%|#print axioms c0
+%|end BanachAudit
+%!end

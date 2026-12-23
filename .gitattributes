@@ -1,0 +1,3 @@
+# Preserve the audited files byte for byte, including mixed line endings.
+* -text
+*.zip binary

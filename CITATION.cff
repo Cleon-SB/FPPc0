@@ -1,0 +1,18 @@
+cff-version: "1.2.0"
+type: "software"
+license: "MIT"
+title: "FPPc0 — Lean 4 formalization of A renorming of c₀ with the fixed point property"
+message: "If you use this formalization, please cite the software and the accompanying paper separately."
+authors:
+  - family-names: "Barroso"
+    given-names: "Cleon S."
+    affiliation: "Federal University of Ceará"
+    orcid: "https://orcid.org/0000-0003-2401-9200"
+repository-code: "https://github.com/Cleon-SB/FPPc0"
+abstract: "This Lean 4 project uses Mathlib to formalize Theorem 1.1 and Proposition 3.1 of A renorming of c₀ with the fixed point property. For each positive real η, it constructs a norm on real c₀ between the supremum norm and (1 + η) times that norm with the fixed point property for nonexpansive mappings. It also proves normal structure for this norm and its extension to real ℓ∞."
+keywords:
+  - "fixed point property"
+  - "normal structure"
+  - "Banach spaces"
+  - "Lean 4"
+  - "Mathlib"

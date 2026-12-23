@@ -1,0 +1,14 @@
+/lean/.lake/
+**/__pycache__/
+*.pyc
+*.olean
+*.olean.*
+*.ilean
+*.trace
+*.log
+*.aux
+*.out
+/.vscode/
+.DS_Store
+Thumbs.db
+/audit/NewRun/
